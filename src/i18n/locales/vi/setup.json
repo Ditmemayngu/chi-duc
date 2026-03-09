@@ -39,9 +39,9 @@
             "description": "Dành cho người dùng nâng cao đã cài đặt OpenClaw riêng.",
             "host": "IP máy chủ",
             "port": "Cổng",
-            "hint": "Nhập địa chỉ IP máy chủ để k Gateway từ xa"
+            "hint": "Nhập địa chỉ IP máy chủ để kết nối Gateway từ xa"
         }
-ết nối    },
+    },
     "welcome": {
         "title": "Chào mừng đến với CrawBot",
         "description": "CrawBot là giao diện đồ họa cho OpenClaw, giúp bạn dễ dàng sử dụng trợ lý AI trên các nền tảng nhắn tin yêu thích.",
