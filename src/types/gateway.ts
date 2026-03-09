@@ -4,6 +4,11 @@
  */
 
 /**
+ * Gateway connection mode
+ */
+export type GatewayMode = 'local' | 'remote';
+
+/**
  * Gateway connection status
  */
 export interface GatewayStatus {
@@ -15,6 +20,8 @@ export interface GatewayStatus {
   connectedAt?: number;
   version?: string;
   reconnectAttempts?: number;
+  mode: GatewayMode;
+  remoteHost?: string;
 }
 
 /**

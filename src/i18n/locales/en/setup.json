@@ -4,6 +4,10 @@
             "title": "Welcome to CrawBot",
             "description": "Your AI assistant is ready to be configured"
         },
+        "gateway": {
+            "title": "Gateway Setup",
+            "description": "Configure how CrawBot connects to AI"
+        },
         "runtime": {
             "title": "Environment Check",
             "description": "Verifying system requirements"
@@ -23,6 +27,19 @@
         "complete": {
             "title": "All Set!",
             "description": "CrawBot is ready to use"
+        }
+    },
+    "gateway": {
+        "local": {
+            "title": "Local Gateway (recommended)",
+            "description": "Run OpenClaw locally on this computer. Fully self-contained."
+        },
+        "remote": {
+            "title": "Connect to Remote Gateway",
+            "description": "For advanced users with separate OpenClaw setup.",
+            "host": "Host IP",
+            "port": "Port",
+            "hint": "Enter the host IP address to connect to remote Gateway"
         }
     },
     "welcome": {

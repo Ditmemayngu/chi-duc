@@ -30,6 +30,9 @@ export interface AppSettings {
   gatewayAutoStart: boolean;
   gatewayPort: number;
   gatewayToken: string;
+  gatewayMode: 'local' | 'remote';
+  remoteHost: string;
+  remotePort: number;
   
   // Update
   updateChannel: 'stable' | 'beta' | 'dev';
@@ -68,6 +71,9 @@ const defaults: AppSettings = {
   gatewayAutoStart: true,
   gatewayPort: 18789,
   gatewayToken: generateToken(),
+  gatewayMode: 'local',
+  remoteHost: '',
+  remotePort: 18789,
   
   // Update
   updateChannel: 'stable',

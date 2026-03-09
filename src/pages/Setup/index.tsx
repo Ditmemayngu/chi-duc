@@ -53,11 +53,12 @@ interface SetupStep {
 
 const STEP = {
   WELCOME: 0,
-  RUNTIME: 1,
-  PROVIDER: 2,
-  CHANNEL: 3,
-  INSTALLING: 4,
-  COMPLETE: 5,
+  GATEWAY: 1,
+  RUNTIME: 2,
+  PROVIDER: 3,
+  CHANNEL: 4,
+  INSTALLING: 5,
+  COMPLETE: 6,
 } as const;
 
 const steps: SetupStep[] = [
@@ -65,6 +66,11 @@ const steps: SetupStep[] = [
     id: 'welcome',
     title: 'Welcome to CrawBot',
     description: 'Your AI assistant is ready to be configured',
+  },
+  {
+    id: 'gateway',
+    title: 'Gateway Setup',
+    description: 'Configure how CrawBot connects to AI',
   },
   {
     id: 'runtime',
@@ -122,6 +128,12 @@ export function Setup() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<number>(STEP.WELCOME);
 
+  // Gateway mode state
+  const [gatewayMode, setGatewayMode] = useState<'local' | 'remote'>('local');
+  const [remoteHost, setRemoteHost] = useState('');
+  const [remotePort, setRemotePort] = useState(18789);
+  const [gatewayConfigured, setGatewayConfigured] = useState(true);
+
   // Setup state
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [providerConfigured, setProviderConfigured] = useState(false);
@@ -145,6 +157,8 @@ export function Setup() {
     switch (safeStepIndex) {
       case STEP.WELCOME:
         return true;
+      case STEP.GATEWAY:
+        return gatewayConfigured;
       case STEP.RUNTIME:
         return runtimeChecksPassed;
       case STEP.PROVIDER:
@@ -158,9 +172,24 @@ export function Setup() {
       default:
         return true;
     }
-  }, [safeStepIndex, providerConfigured, runtimeChecksPassed]);
+  }, [safeStepIndex, providerConfigured, runtimeChecksPassed, gatewayConfigured]);
 
   const handleNext = async () => {
+    if (safeStepIndex === STEP.GATEWAY) {
+      // Save gateway configuration before proceeding
+      const gatewayStore = useGatewayStore.getState();
+      try {
+        if (gatewayMode === 'remote') {
+          await gatewayStore.setRemoteGateway(remoteHost, remotePort);
+        } else {
+          await gatewayStore.setLocalGateway();
+        }
+      } catch (error) {
+        toast.error(String(error));
+        return;
+      }
+    }
+
     if (isLastStep) {
       // Complete setup
       markSetupComplete();
@@ -245,6 +274,17 @@ export function Setup() {
             {/* Step-specific content */}
             <div className="rounded-xl bg-card text-card-foreground border shadow-sm p-4 sm:p-8 mb-4 sm:mb-8">
               {safeStepIndex === STEP.WELCOME && <WelcomeContent />}
+              {safeStepIndex === STEP.GATEWAY && (
+                <GatewayModeContent
+                  mode={gatewayMode}
+                  setMode={setGatewayMode}
+                  remoteHost={remoteHost}
+                  setRemoteHost={setRemoteHost}
+                  remotePort={remotePort}
+                  setRemotePort={setRemotePort}
+                  onConfiguredChange={setGatewayConfigured}
+                />
+              )}
               {safeStepIndex === STEP.RUNTIME && <RuntimeContent onStatusChange={setRuntimeChecksPassed} />}
               {safeStepIndex === STEP.PROVIDER && (
                 <ProviderContent
@@ -289,7 +329,7 @@ export function Setup() {
                       {t('nav.skipStep')}
                     </Button>
                   )}
-                  {!isLastStep && safeStepIndex !== STEP.RUNTIME && safeStepIndex !== STEP.CHANNEL && (
+                  {!isLastStep && safeStepIndex !== STEP.RUNTIME && safeStepIndex !== STEP.CHANNEL && safeStepIndex !== STEP.GATEWAY && (
                     <Button variant="ghost" onClick={handleSkip}>
                       {t('nav.skipSetup')}
                     </Button>
@@ -363,6 +403,128 @@ function WelcomeContent() {
           {t('welcome.features.crossPlatform')}
         </li>
       </ul>
+    </div>
+  );
+}
+
+interface GatewayModeContentProps {
+  mode: 'local' | 'remote';
+  setMode: (mode: 'local' | 'remote') => void;
+  remoteHost: string;
+  setRemoteHost: (host: string) => void;
+  remotePort: number;
+  setRemotePort: (port: number) => void;
+  onConfiguredChange: (configured: boolean) => void;
+}
+
+function GatewayModeContent({
+  mode,
+  setMode,
+  remoteHost,
+  setRemoteHost,
+  remotePort,
+  setRemotePort,
+  onConfiguredChange,
+}: GatewayModeContentProps) {
+  const { t } = useTranslation('setup');
+
+  const handleModeChange = (newMode: 'local' | 'remote') => {
+    setMode(newMode);
+    if (newMode === 'local') {
+      onConfiguredChange(true);
+    } else {
+      onConfiguredChange(remoteHost.trim().length > 0);
+    }
+  };
+
+  const handleHostChange = (host: string) => {
+    setRemoteHost(host);
+    onConfiguredChange(host.trim().length > 0);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        {/* Local Gateway Option */}
+        <div
+          className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+            mode === 'local'
+              ? 'border-primary bg-primary/5'
+              : 'border-border hover:border-primary/50'
+          }`}
+          onClick={() => handleModeChange('local')}
+        >
+          <div className="flex items-start gap-3">
+            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 ${
+              mode === 'local' ? 'border-primary bg-primary' : 'border-slate-500'
+            }`}>
+              {mode === 'local' && <div className="w-2 h-2 rounded-full bg-white" />}
+            </div>
+            <div className="flex-1">
+              <h3 className="font-medium">{t('gateway.local.title')}</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t('gateway.local.description')}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Remote Gateway Option - dimmed */}
+        <div
+          className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+            mode === 'remote'
+              ? 'border-primary bg-primary/5'
+              : 'border-border hover:border-primary/50 opacity-80'
+          }`}
+          onClick={() => handleModeChange('remote')}
+        >
+          <div className="flex items-start gap-3">
+            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 ${
+              mode === 'remote' ? 'border-primary bg-primary' : 'border-slate-500'
+            }`}>
+              {mode === 'remote' && <div className="w-2 h-2 rounded-full bg-white" />}
+            </div>
+            <div className="flex-1">
+              <h3 className="font-medium">{t('gateway.remote.title')}</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t('gateway.remote.description')}
+              </p>
+
+              {/* Remote connection fields */}
+              {mode === 'remote' && (
+                <div className="mt-4 space-y-3">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
+                      <Label className="text-xs text-muted-foreground">{t('gateway.remote.host')}</Label>
+                      <Input
+                        placeholder="192.168.1.10"
+                        value={remoteHost}
+                        onChange={(e) => handleHostChange(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-muted-foreground">{t('gateway.remote.port')}</Label>
+                      <Input
+                        type="number"
+                        placeholder="18789"
+                        value={remotePort}
+                        onChange={(e) => setRemotePort(parseInt(e.target.value) || 18789)}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                  {remoteHost.trim().length === 0 && (
+                    <p className="text-xs text-yellow-500">
+                      {t('gateway.remote.hint')}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

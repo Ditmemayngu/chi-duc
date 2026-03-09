@@ -1144,6 +1144,36 @@ function registerGatewayHandlers(
     }
   });
 
+  // Get Gateway configuration
+  ipcMain.handle('gateway:getConfig', async () => {
+    try {
+      const config = await gatewayManager.getConfig();
+      return { success: true, ...config };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  });
+
+  // Set remote Gateway configuration
+  ipcMain.handle('gateway:setRemote', async (_, host: string, port: number) => {
+    try {
+      await gatewayManager.setRemoteGateway(host, port);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  });
+
+  // Switch to local Gateway mode
+  ipcMain.handle('gateway:setLocal', async () => {
+    try {
+      await gatewayManager.setLocalGateway();
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  });
+
   // Forward Gateway events to renderer
   gatewayManager.on('status', (status) => {
     if (!mainWindow.isDestroyed()) {

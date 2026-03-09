@@ -4,6 +4,10 @@
             "title": "Chào mừng đến với CrawBot",
             "description": "Trợ lý AI của bạn đã sẵn sàng để cấu hình"
         },
+        "gateway": {
+            "title": "Cài đặt Gateway",
+            "description": "Cấu hình cách CrawBot kết nối với AI"
+        },
         "runtime": {
             "title": "Kiểm tra môi trường",
             "description": "Đang xác minh yêu cầu hệ thống"
@@ -25,6 +29,19 @@
             "description": "CrawBot đã sẵn sàng sử dụng"
         }
     },
+    "gateway": {
+        "local": {
+            "title": "Gateway cục bộ (khuyến nghị)",
+            "description": "Chạy OpenClaw cục bộ trên máy tính này. Hoàn toàn độc lập."
+        },
+        "remote": {
+            "title": "Kết nối đến Gateway từ xa",
+            "description": "Dành cho người dùng nâng cao đã cài đặt OpenClaw riêng.",
+            "host": "IP máy chủ",
+            "port": "Cổng",
+            "hint": "Nhập địa chỉ IP máy chủ để k Gateway từ xa"
+        }
+ết nối    },
     "welcome": {
         "title": "Chào mừng đến với CrawBot",
         "description": "CrawBot là giao diện đồ họa cho OpenClaw, giúp bạn dễ dàng sử dụng trợ lý AI trên các nền tảng nhắn tin yêu thích.",

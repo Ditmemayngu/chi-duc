@@ -49,6 +49,8 @@ export interface GatewayStatus {
   connectedAt?: number;
   version?: string;
   reconnectAttempts?: number;
+  mode: 'local' | 'remote';
+  remoteHost?: string;
 }
 
 /**
@@ -120,7 +122,11 @@ export class GatewayManager extends EventEmitter {
   private process: ChildProcess | null = null;
   private ownsProcess = false;
   private ws: WebSocket | null = null;
-  private status: GatewayStatus = { state: 'stopped', port: PORTS.OPENCLAW_GATEWAY };
+  private status: GatewayStatus = { 
+    state: 'stopped', 
+    port: PORTS.OPENCLAW_GATEWAY,
+    mode: 'local',
+  };
   private reconnectTimer: NodeJS.Timeout | null = null;
   private pingInterval: NodeJS.Timeout | null = null;
   private healthCheckInterval: NodeJS.Timeout | null = null;
@@ -196,7 +202,52 @@ export class GatewayManager extends EventEmitter {
   isConnected(): boolean {
     return this.status.state === 'running' && this.ws?.readyState === WebSocket.OPEN;
   }
-  
+
+  /**
+   * Configure and connect to a remote Gateway
+   */
+  async setRemoteGateway(host: string, port: number): Promise<void> {
+    await setSetting('gatewayMode', 'remote');
+    await setSetting('remoteHost', host);
+    await setSetting('remotePort', port);
+    
+    this.status.mode = 'remote';
+    this.status.remoteHost = host;
+    this.status.port = port;
+    
+    logger.info(`Gateway configured for remote: ${host}:${port}`);
+    this.emit('status', this.getStatus());
+  }
+
+  /**
+   * Switch back to local Gateway mode
+   */
+  async setLocalGateway(): Promise<void> {
+    await setSetting('gatewayMode', 'local');
+    
+    this.status.mode = 'local';
+    this.status.remoteHost = undefined;
+    this.status.port = PORTS.OPENCLAW_GATEWAY;
+    
+    logger.info('Gateway switched to local mode');
+    this.emit('status', this.getStatus());
+  }
+
+  /**
+   * Get current gateway configuration
+   */
+  async getConfig(): Promise<{ mode: 'local' | 'remote'; remoteHost: string; remotePort: number }> {
+    const mode = await getSetting('gatewayMode');
+    const remoteHost = await getSetting('remoteHost');
+    const remotePort = await getSetting('remotePort');
+    
+    return {
+      mode: mode || 'local',
+      remoteHost: remoteHost || '',
+      remotePort: remotePort || PORTS.OPENCLAW_GATEWAY,
+    };
+  }
+   
   /**
    * Start Gateway process
    */
@@ -216,6 +267,17 @@ export class GatewayManager extends EventEmitter {
     this.lastSpawnSummary = null;
     this.shouldReconnect = true;
 
+    // Load gateway mode from settings
+    const gatewayMode = await getSetting('gatewayMode');
+    const remoteHost = await getSetting('remoteHost');
+    const remotePort = await getSetting('remotePort');
+    
+    this.status.mode = gatewayMode || 'local';
+    if (gatewayMode === 'remote' && remoteHost) {
+      this.status.remoteHost = remoteHost;
+      this.status.port = remotePort || PORTS.OPENCLAW_GATEWAY;
+    }
+
     // Manual start should override and cancel any pending reconnect timer.
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -227,6 +289,17 @@ export class GatewayManager extends EventEmitter {
     this.setStatus({ state: 'starting', reconnectAttempts: 0 });
     
     try {
+      // Handle remote Gateway connection
+      if (this.status.mode === 'remote' && this.status.remoteHost) {
+        logger.info(`Connecting to remote Gateway at ${this.status.remoteHost}:${this.status.port}`);
+        await this.connect(this.status.port, undefined, this.status.remoteHost);
+        this.ownsProcess = false;
+        this.startHealthCheck();
+        logger.debug('Remote Gateway connected successfully');
+        return;
+      }
+      
+      // Handle local Gateway connection
       // Check if Python environment is ready (self-healing) asynchronously
       void isPythonReady().then(pythonReady => {
         if (!pythonReady) {
@@ -827,12 +900,13 @@ export class GatewayManager extends EventEmitter {
   /**
    * Connect WebSocket to Gateway
    */
-  private async connect(port: number, _externalToken?: string): Promise<void> {
-    logger.debug(`Connecting Gateway WebSocket (ws://localhost:${port}/ws)`);
+  private async connect(port: number, _externalToken?: string, host?: string): Promise<void> {
+    const targetHost = host || 'localhost';
+    logger.debug(`Connecting Gateway WebSocket (ws://${targetHost}:${port}/ws)`);
     
     return new Promise((resolve, reject) => {
       // WebSocket URL (token will be sent in connect handshake, not URL)
-      const wsUrl = `ws://localhost:${port}/ws`;
+      const wsUrl = `ws://${targetHost}:${port}/ws`;
       
       this.ws = new WebSocket(wsUrl);
       let handshakeComplete = false;

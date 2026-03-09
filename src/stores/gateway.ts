@@ -18,6 +18,11 @@ interface GatewayState {
   health: GatewayHealth | null;
   isInitialized: boolean;
   lastError: string | null;
+  config: {
+    mode: 'local' | 'remote';
+    remoteHost: string;
+    remotePort: number;
+  };
 
   // Actions
   init: () => Promise<void>;
@@ -28,16 +33,25 @@ interface GatewayState {
   rpc: <T>(method: string, params?: unknown, timeoutMs?: number) => Promise<T>;
   setStatus: (status: GatewayStatus) => void;
   clearError: () => void;
+  loadConfig: () => Promise<void>;
+  setRemoteGateway: (host: string, port: number) => Promise<void>;
+  setLocalGateway: () => Promise<void>;
 }
 
 export const useGatewayStore = create<GatewayState>((set, get) => ({
   status: {
     state: 'stopped',
     port: 18789,
+    mode: 'local',
   },
   health: null,
   isInitialized: false,
   lastError: null,
+  config: {
+    mode: 'local',
+    remoteHost: '',
+    remotePort: 18789,
+  },
 
   init: async () => {
     if (get().isInitialized) return;
@@ -244,4 +258,55 @@ export const useGatewayStore = create<GatewayState>((set, get) => ({
   setStatus: (status) => set({ status }),
 
   clearError: () => set({ lastError: null }),
+
+  loadConfig: async () => {
+    try {
+      const result = await window.electron.ipcRenderer.invoke('gateway:getConfig') as {
+        success: boolean;
+        mode: 'local' | 'remote';
+        remoteHost: string;
+        remotePort: number;
+      };
+      
+      if (result.success) {
+        set({ config: {
+          mode: result.mode,
+          remoteHost: result.remoteHost,
+          remotePort: result.remotePort,
+        }});
+      }
+    } catch (error) {
+      console.error('Failed to load gateway config:', error);
+    }
+  },
+
+  setRemoteGateway: async (host: string, port: number) => {
+    try {
+      const result = await window.electron.ipcRenderer.invoke('gateway:setRemote', host, port) as { success: boolean; error?: string };
+      
+      if (result.success) {
+        set({ config: { mode: 'remote', remoteHost: host, remotePort: port } });
+      } else {
+        throw new Error(result.error || 'Failed to set remote gateway');
+      }
+    } catch (error) {
+      set({ lastError: String(error) });
+      throw error;
+    }
+  },
+
+  setLocalGateway: async () => {
+    try {
+      const result = await window.electron.ipcRenderer.invoke('gateway:setLocal') as { success: boolean; error?: string };
+      
+      if (result.success) {
+        set({ config: { mode: 'local', remoteHost: '', remotePort: 18789 } });
+      } else {
+        throw new Error(result.error || 'Failed to set local gateway');
+      }
+    } catch (error) {
+      set({ lastError: String(error) });
+      throw error;
+    }
+  },
 }));

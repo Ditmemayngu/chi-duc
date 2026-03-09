@@ -4,6 +4,10 @@
             "title": "欢迎使用 CrawBot",
             "description": "您的 AI 助手已准备好进行配置"
         },
+        "gateway": {
+            "title": "网关设置",
+            "description": "配置 CrawBot 如何连接 AI"
+        },
         "runtime": {
             "title": "环境检查",
             "description": "正在验证系统要求"
@@ -23,6 +27,19 @@
         "complete": {
             "title": "全部完成！",
             "description": "CrawBot 已准备就绪"
+        }
+    },
+    "gateway": {
+        "local": {
+            "title": "本地网关（推荐）",
+            "description": "在本计算机上本地运行 OpenClaw，完全独立。"
+        },
+        "remote": {
+            "title": "连接远程网关",
+            "description": "适用于单独设置 OpenClaw 的高级用户。",
+            "host": "主机 IP",
+            "port": "端口",
+            "hint": "输入主机 IP 地址以连接远程网关"
         }
     },
     "welcome": {

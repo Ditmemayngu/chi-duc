@@ -4,6 +4,10 @@
             "title": "CrawBot へようこそ",
             "description": "AI アシスタントの設定準備ができました"
         },
+        "gateway": {
+            "title": "Gateway 設定",
+            "description": "AI への接続方法を設定"
+        },
         "runtime": {
             "title": "環境チェック",
             "description": "システム要件を確認中"
@@ -23,6 +27,19 @@
         "complete": {
             "title": "準備完了！",
             "description": "CrawBot が使えるようになりました"
+        }
+    },
+    "gateway": {
+        "local": {
+            "title": "ローカル Gateway（推奨）",
+            "description": "このコンピュータで OpenClaw をローカル実行。完全に独立しています。"
+        },
+        "remote": {
+            "title": "リモート Gateway に接続",
+            "description": "別途 OpenClaw セットアップ済みのユーザー向け。",
+            "host": "ホスト IP",
+            "port": "ポート",
+            "hint": "リモート Gateway に接続するにはホスト IP アドレスを入力してください"
         }
     },
     "welcome": {

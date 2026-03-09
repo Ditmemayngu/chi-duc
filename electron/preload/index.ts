@@ -23,6 +23,9 @@ const electronAPI = {
         'gateway:rpc',
         'gateway:health',
         'gateway:getControlUiUrl',
+        'gateway:getConfig',
+        'gateway:setRemote',
+        'gateway:setLocal',
         // OpenClaw
         'openclaw:status',
         'openclaw:isReady',
